@@ -1,156 +1,150 @@
-use crops 
-
+USE crops;
 GO
 
+-- 1. silver.Crop_production
 IF OBJECT_ID(N'silver.Crop_production', N'U') IS NOT NULL
-     DROP TABLE silver.Crop_production
-
-  GO
-
-create table silver.Crop_production(State_Name varchar(255)
-,Crop_Type varchar(255)
-,Crop varchar(255)
-,N INT
-,P INT
-,K INT
-,pH DECIMAL(8,6)
-,rainfall  DECIMAL(8,6)
-,
-temperature  DECIMAL(8,6) ,
-Area_in_hectares INT,
-Production_in_tons INT,
-Yield_ton_per_hec  DECIMAL(8,6)
-
-)
-
+    DROP TABLE silver.Crop_production;
+GO
+CREATE TABLE silver.Crop_production (
+    row_idx INT,
+    State_Name VARCHAR(255),
+    Crop_Type VARCHAR(255),
+    Crop VARCHAR(255),
+    N INT,
+    P INT,
+    K INT,
+    pH DECIMAL(12,6),
+    rainfall DECIMAL(12,6),
+    temperature DECIMAL(12,6),
+    Area_in_hectares DECIMAL(12,6),
+    Production_in_tons DECIMAL(12,6),
+    Yield_ton_per_hec DECIMAL(12,6)
+);
 GO
 
-IF OBJECT_ID(N'silver.crop_yield' , N'U') IS NOT NULL
-   DROP TABLE silver.crop_yield 
-
+-- 2. silver.crop_yield
+IF OBJECT_ID(N'silver.crop_yield', N'U') IS NOT NULL
+    DROP TABLE silver.crop_yield;
 GO
-
 CREATE TABLE silver.crop_yield (
     State_Name VARCHAR(255),
     District_Name VARCHAR(255),
     Crop_Year INT,
     Season VARCHAR(255),
     Crop VARCHAR(255),
-    Area INT,
-    Production INT
+    Area DECIMAL(12,6),
+    Production DECIMAL(12,6)
 );
-
 GO
 
-IF OBJECT_ID(N'Data_after_rainfall' , N'U') IS NOT NULL
-   DROP TABLE  silver.Data_after_rainfall
-
+-- 3. silver.Data_after_rainfall
+IF OBJECT_ID(N'silver.Data_after_rainfall', N'U') IS NOT NULL
+    DROP TABLE silver.Data_after_rainfall;
 GO
 CREATE TABLE silver.Data_after_rainfall (
     State_Name VARCHAR(255),
     Crop_Type VARCHAR(255),
     Crop VARCHAR(255),
-    rainfall  DECIMAL(8,8),
-    Area_in_hectares INT,
-    Production_in_tons INT,
-    Yield_ton_per_hec DECIMAL(8,8)
+    rainfall DECIMAL(12,6),
+    Area_in_hectares DECIMAL(12,6),
+    Production_in_tons DECIMAL(12,6),
+    Yield_ton_per_hec DECIMAL(12,6)
 );
-
 GO
-IF OBJECT_ID(N'silver.Fertilizer' , N'U') IS NOT NULL
-   DROP TABLE silver.Fertilizer 
 
+-- 4. silver.Fertilizer
+IF OBJECT_ID(N'silver.Fertilizer', N'U') IS NOT NULL
+    DROP TABLE silver.Fertilizer;
 GO
 CREATE TABLE silver.Fertilizer (
     Crop VARCHAR(255),
     N INT,
     P INT,
     K INT,
-    pH DECIMAL(8,8)
+    pH DECIMAL(12,6)
 );
-
 GO
-IF OBJECT_ID(N'silver.Final_Dataset_after_temperature' , N'U') IS NOT NULL
-   DROP TABLE silver.Final_Dataset_after_temperature 
 
+-- 5. silver.Final_Dataset_after_temperature
+IF OBJECT_ID(N'silver.Final_Dataset_after_temperature', N'U') IS NOT NULL
+    DROP TABLE silver.Final_Dataset_after_temperature;
 GO
 CREATE TABLE silver.Final_Dataset_after_temperature (
     State_Name VARCHAR(255),
     Crop_Type VARCHAR(255),
     Crop VARCHAR(255),
-    rainfall DECIMAL(8,8),
-    temperature DECIMAL(8,8),
-    Area_in_hectares INT,
-    Production_in_tons INT,
-    Yield_ton_per_hec DECIMAL(8,8)
-
-    );
-
-    GO
-    IF OBJECT_ID(N'silver.final_rainfall ' , N'U') IS NOT NULL
-   DROP TABLE silver.final_rainfall  
-
+    rainfall DECIMAL(12,6),
+    temperature DECIMAL(12,6),
+    Area_in_hectares DECIMAL(12,6),
+    Production_in_tons DECIMAL(12,6),
+    Yield_ton_per_hec DECIMAL(12,6)
+);
 GO
-    CREATE TABLE silver.final_rainfall (
-    yearly_rainfall DECIMAL(8,8),
-    kharif_rainfall DECIMAL(8,8),
-    rabi_rainfall DECIMAL(8,8),
-    summer_rainfall DECIMAL(8,8)
-    );
 
-    GO
-    IF OBJECT_ID(N'silver.final_temperature' , N'U') IS NOT NULL
-   DROP TABLE silver.final_temperature 
-
+-- 6. silver.final_rainfall
+IF OBJECT_ID(N'silver.final_rainfall', N'U') IS NOT NULL
+    DROP TABLE silver.final_rainfall;
 GO
-    CREATE TABLE silver.final_temperature (
+CREATE TABLE silver.final_rainfall (
+    yearly_rainfall DECIMAL(12,6),
+    kharif_rainfall DECIMAL(12,6),
+    rabi_rainfall DECIMAL(12,6),
+    summer_rainfall DECIMAL(12,6)
+);
+GO
+
+-- 7. silver.final_temperature
+IF OBJECT_ID(N'silver.final_temperature', N'U') IS NOT NULL
+    DROP TABLE silver.final_temperature;
+GO
+CREATE TABLE silver.final_temperature (
     States VARCHAR(255),
-    kharif_temp DECIMAL(8,8),
-    rabi_temp DECIMAL(8,8),
-    summer_temp DECIMAL(8,8),
-    yearly_temp DECIMAL(8,8)
+    kharif_temp DECIMAL(12,6),
+    rabi_temp DECIMAL(12,6),
+    summer_temp DECIMAL(12,6),
+    yearly_temp DECIMAL(12,6)
 );
-
- GO
- IF OBJECT_ID(N'silver.temperature ' , N'U') IS NOT NULL
-   DROP TABLE silver.temperature  
-
 GO
- CREATE TABLE silver.temperature (
+
+-- 8. silver.temperature
+IF OBJECT_ID(N'silver.temperature', N'U') IS NOT NULL
+    DROP TABLE silver.temperature;
+GO
+CREATE TABLE silver.temperature (
     row_id VARCHAR(255),
-    Jan DECIMAL(8,8),
-    Feb DECIMAL(8,8),
-    Mar DECIMAL(8,8),
-    Apr DECIMAL(8,8),
-    May DECIMAL(8,8),
-    June DECIMAL(8,8),
-    July DECIMAL(8,8),
-    Aug DECIMAL(8,8),
-    Sep DECIMAL(8,8),
-    Oct DECIMAL(8,8),
-    Nov DECIMAL(8,8),
-    Dec DECIMAL(8,8)
+    Jan DECIMAL(12,6),
+    Feb DECIMAL(12,6),
+    Mar DECIMAL(12,6),
+    Apr DECIMAL(12,6),
+    May DECIMAL(12,6),
+    June DECIMAL(12,6),
+    July DECIMAL(12,6),
+    Aug DECIMAL(12,6),
+    Sep DECIMAL(12,6),
+    Oct DECIMAL(12,6),
+    Nov DECIMAL(12,6),
+    Dec DECIMAL(12,6)
 );
-
 GO
-IF OBJECT_ID(N'silver.rainfall_validation' , N'U') IS NOT NULL
-   DROP TABLE silver.rainfall_validation 
 
+-- 9. silver.rainfall_validation
+IF OBJECT_ID(N'silver.rainfall_validation', N'U') IS NOT NULL
+    DROP TABLE silver.rainfall_validation;
 GO
 CREATE TABLE silver.rainfall_validation (
     SUBDIVISION VARCHAR(255),
     YEAR INT,
-    JAN DECIMAL(8,8),
-    FEB DECIMAL(8,8),
-    MAR DECIMAL(8,8),
-    APR DECIMAL(8,8),
-    MAY DECIMAL(8,8),
-    JUN DECIMAL(8,8),
-    JUL DECIMAL(8,8),
-    AUG DECIMAL(8,8),
-    SEP DECIMAL(8,8),
-    OCT DECIMAL(8,8),
-    NOV DECIMAL(8,8),
-    DEC DECIMAL(8,8)
+    JAN DECIMAL(12,6),
+    FEB DECIMAL(12,6),
+    MAR DECIMAL(12,6),
+    APR DECIMAL(12,6),
+    MAY DECIMAL(12,6),
+    JUN DECIMAL(12,6),
+    JUL DECIMAL(12,6),
+    AUG DECIMAL(12,6),
+    SEP DECIMAL(12,6),
+    OCT DECIMAL(12,6),
+    NOV DECIMAL(12,6),
+    DEC DECIMAL(12,6)
 );
-
+GO
