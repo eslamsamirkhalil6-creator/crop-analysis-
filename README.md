@@ -80,5 +80,63 @@ A core principle of this architecture is **right-sizing engineering complexity t
 ## 🚀 Project Roadmap
 - [x] **Bronze Layer:** Database setup, schemas, and fault-tolerant `VARCHAR(255)` DDL + `BULK INSERT` ingestion scripts.
 - [x] **Silver Layer:** Typed DDL (`DECIMAL(12,6)` / `INT`), `TRIM` / `NULLIF` / `LOWER` / `TRY_CAST` cleansing rules, and `silver.load_silver` stored procedure with execution timing and `TRY...CATCH` logging.
-- [ ] **Gold Layer:** Analytical Star Schema / Business Views joining crop production, soil nutrients, and climate metrics.
-- [ ] **Data Quality & Validation:** Automated reconciliation checks between Bronze and Silver row counts and null distributions.
+- [x] **Gold Layer:** Analytical Star Schema / Business Views joining crop production, soil nutrients, and climate metrics.
+- [x] **Data Quality & Validation:** Automated reconciliation checks between Bronze and Silver row counts and null distributions.
+
+
+# Indian Crop Production, Climate & Soil Nutrients Analytics Pipeline
+
+End-to-end SQL Server data warehousing and analytics engineering project built around the **Medallion Architecture (`bronze`, `silver`, `gold`)** using the Kaggle Indian agricultural crop production dataset (`Crop_production.csv`, **99,849** records across **33** states and **53** crops)[cite: 1].
+
+---
+
+## Key Analytical Questions
+
+1. **Rainfall Impact on Agriculture & Yield:** How do cultivated area (`Area_in_hectares`), total production (`Production_in_tons`), and yield per hectare (`Yield_ton_per_hec`) vary across rainfall levels, crops, and states?
+2. **Temperature Impact on Crops & Yield:** How do temperature ranges affect yield and production across crops and regions, and where do extreme values or outliers appear?
+3. **Nitrogen (`N`) and Potassium (`K`) Impact on Crop Output:** How do varying levels of Nitrogen (`N`) and Potassium (`K`) relate to production volume and yield per hectare, and how does crop-level behavior compare with aggregate patterns?
+
+---
+
+## Architecture & Implementation Progress
+
+### 1. Bronze Layer (`bronze`)
+- Stores raw ingested data from `Crop_production.csv` along with technical tracking columns such as `row_idx` to preserve original row ordering and resolve index-column ambiguity during ingestion.
+- Uses explicit schemas and stored procedures for repeatable loading into SQL Server.
+
+### 2. Silver Layer (`silver`)
+- Cleans and standardizes raw records into typed columns (including `DECIMAL(12,6)` precision for continuous metrics) with safe conversions (`TRY_CAST`), execution logging, and exclusion of raw index noise.
+- Covers the `crops` domain tables and prepares clean analytical attributes (`State_Name`, `Crop`, `Crop_Type`, `N`, `P`, `K`, `pH`, `rainfall`, `temperature`, `Area_in_hectares`, `Production_in_tons`, `Yield_ton_per_hec`).
+
+### 3. Gold Layer (`gold` — Star Schema & Analytical Views)
+Designed as a **Logical Star Schema** enforcing clean **One-to-Many (`1:*`)** relationships from dimensions to the fact layer to avoid fan-outs, duplicate keys, or many-to-many traps:
+
+- **`gold.dim_location` (Dimension — `1`):** Unique state dimension (`33` unique `State_Name` values)[cite: 1] with surrogate key `location_key` generated via `ROW_NUMBER()`.
+- **`gold.dim_crop` (Dimension — `1`):** Unique crop-and-type dimension (`121` unique `(Crop, Crop_Type)` combinations across `kharif`, `rabi`, `whole year`, and `summer`)[cite: 1] with surrogate key `crop_key` generated via `ROW_NUMBER()`.
+- **`gold.fact_crop_production` (Fact — `*`):** Grain at the individual crop production & environmental observation level (**99,849** rows matching `silver.Crop_production`)[cite: 1], linking `crop_key` and `location_key` alongside soil nutrients (`N`, `P`, `K`, `pH`), climate variables (`rainfall`, `temperature`), area, production, recorded `Yield_ton_per_hec`, and `calculated_yield_ton_per_hec` (`Production_in_tons / Area_in_hectares` when area `> 0`).
+
+#### Gold Analytical Views
+Implemented as SQL Views to avoid duplicate physical storage while keeping outputs always synchronized with upstream loads:
+- **`gold.vw_rainfall_impact`:** Buckets rainfall (`< 200`, `200 - < 600`, `600 - < 1200`, `>= 1200`) and aggregates record counts, average rainfall, total area, total production, simple average yield (`avg_yield_ton_per_hec`), and area-weighted yield (`weighted_yield_ton_per_hec` = `SUM(Production) / SUM(Area)`).
+- **`gold.vw_temperature_impact`:** Buckets temperature (`< 20 C`, `20 - < 27 C`, `27 - < 32 C`, `>= 32 C`) with min/avg/max temperature, total area, total production, average yield, and area-weighted yield by state, crop, and crop type.
+- **`gold.vw_npk_yield_analysis`:** Buckets Nitrogen (`N`: `< 50`, `50 - 100`, `> 100`) and Potassium (`K`: `< 30`, `30 - 70`, `> 70`) alongside `P`, `pH`, area, production, average yield, and area-weighted yield.
+
+---
+
+## Gold Layer Data Quality & Validation Findings
+
+Validation queries executed on SQL Server (`crops` database) confirmed structural integrity and surfaced key data characteristics before visualization[cite: 1, 2, 3]:
+
+- **Row Count & Key Uniqueness:** `99,849` rows in both `silver.Crop_production` and `gold.fact_crop_production`; `121/121` unique keys in `gold.dim_crop`; `33/33` unique keys in `gold.dim_location`[cite: 1].
+- **Referential Integrity & View Nulls:** `0` null foreign keys (`crop_key`, `location_key`), `0` orphan dimension joins, `0` major mismatches (`> 5%`) between recorded and calculated yield, and `0` null rows in core analytical fields across all three Gold views[cite: 1, 2, 3].
+- **Partial Nulls & Outliers:**
+  - `254` records have null or non-positive production values (`invalid_or_null_production = 254`), while `Area_in_hectares`, `rainfall`, `temperature`, and `N/P/K` have `0` nulls in the fact checks[cite: 1].
+  - Yield exhibits strong right-skewness (`p25 ≈ 0.59`, `median ≈ 1.33`, `p75 ≈ 3.00`, `p99 ≈ 36.48`, with extreme spikes such as `9,801` on very small land areas like `1.0` hectare)[cite: 1, 2], making **area-weighted yield** and sample-size context essential during analysis.
+  - Certain crops (such as `rice`) show fixed/reference NPK values across records in this dataset, meaning aggregate NPK differences partially reflect differences across crop types rather than controlled fertilizer trials on a single crop.
+
+---
+
+## Next Steps
+
+1. Connect the Gold Star Schema (`dim_location`, `dim_crop`, `fact_crop_production`) and analytical views to **Power BI** using `1:*` single-direction relationships and DAX measures.
+2. Build interactive report pages covering rainfall, temperature, and NPK (`N` & `K`) impact with outlier-aware context.
